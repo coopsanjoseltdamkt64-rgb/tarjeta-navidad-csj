@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feliz Navidad - Cooperativa de Ahorro y Crédito San José Limitada</title>
+    <!-- Google Fonts: Cinzel, Playfair Display y Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --night-1: #071429;
+            --night-2: #0b1d3a;
+            --night-3: #102a52;
+            --envelope-body: #0e2447;
+            --envelope-side: #0a1b36;
+            --envelope-bottom: #0c2040;
+            --envelope-flap: #122d57;
+            --gold: #d4af37;
+            --gold-light: #f5e08a;
+            --gold-dark: #b89128;
+            --ivory: #fdfbf7;
+            --ivory-warm: #f5f0e6;
+            --text-navy: #0b1d3a;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at 50% 30%, var(--night-3) 0%, var(--night-2) 52%, var(--night-1) 100%);
+            color: var(--ivory);
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100dvh;
+            padding: 16px;
+            position: relative;
+        }
+
+        /* Canvas de fondo: nieve suave y destellos dorados */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Contenedor principal centrado */
+        .stage {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            perspective: 1400px;
+        }
+
+        /* --- SOBRE INTERACTIVO --- */
+        .envelope-wrapper {
+            position: relative;
+            width: min(92vw, 420px);
+            aspect-ratio: 3 / 2;
+            cursor: pointer;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s ease;
+            transform-style: preserve-3d;
+        }
+
+        .envelope-wrapper:focus-visible {
+            outline: 2px solid var(--gold-light);
+            outline-offset: 6px;
+            border-radius: 12px;
+        }
+
+        /* Sombra suave debajo del sobre */
+        .envelope-shadow {
+            position: absolute;
+            bottom: -18px;
+            left: 8%;
+            right: 8%;
+            height: 22px;
+            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 70%);
+            pointer-events: none;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        /* Cuerpo trasero del sobre */
+        .envelope {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(160deg, #102a52 0%, var(--envelope-body) 100%);
+            border-radius: 10px;
+            border: 1.5px solid rgba(212, 175, 55, 0.55);
+            box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.65);
+            overflow: visible;
+        }
+
+        /* Mini carta que asoma dentro del sobre al abrirse */
+        .envelope-letter-preview {
+            position: absolute;
+            left: 5%;
+            right: 5%;
+            bottom: 6%;
+            height: 84%;
+            background: linear-gradient(160deg, var(--ivory) 0%, var(--ivory-warm) 100%);
+            border-radius: 6px;
+            border: 1px solid rgba(212, 175, 55, 0.65);
+            z-index: 2;
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 14px;
+            overflow: hidden;
+        }
+
+        .envelope-letter-preview::before {
+            content: '';
+            position: absolute;
+            inset: 6px;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 4px;
+        }
+
+        .preview-logo {
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
+            opacity: 0.9;
+        }
+
+        /* Bolsillo frontal (solapas laterales e inferior triangulares) */
+        .envelope-pocket {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            border-radius: 9px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        /* Triángulo izquierdo */
+        .pocket-left {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #0d2344 0%, #091a34 100%);
+            clip-path: polygon(0 0, 52% 52%, 0 100%);
+            border-right: 1px solid rgba(212, 175, 55, 0.25);
+        }
+
+        /* Triángulo derecho */
+        .pocket-right {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(225deg, #0d2344 0%, #091a34 100%);
+            clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+        }
+
+        /* Triángulo inferior */
+        .pocket-bottom {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(0deg, #0b1d3a 0%, #102a52 100%);
+            clip-path: polygon(0 100%, 50% 48%, 100% 100%);
+        }
+
+        /* Filete dorado fino en los bordes del sobre */
+        .envelope-trim {
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Solapa superior triangular en 3D */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 58%;
+            transform-origin: top center;
+            transform: rotateX(0deg);
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 5;
+            pointer-events: none;
+            filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+        }
+
+        .envelope-flap svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Sello / Medallón circular marfil con borde dorado y logotipo oficial */
+        .wax-seal {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 6;
+            width: clamp(68px, 19vw, 84px);
+            height: clamp(68px, 19vw, 84px);
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #ffffff 0%, var(--ivory) 65%, #e9e0cc 100%);
+            border: 2.5px solid var(--gold);
+            box-shadow:
+                0 0 0 4px rgba(212, 175, 55, 0.2),
+                0 8px 22px rgba(0, 0, 0, 0.45),
+                inset 0 0 12px rgba(212, 175, 55, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s ease;
+            pointer-events: none;
+        }
+
+        .wax-seal img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* Píldora dorada sutil debajo del sobre */
+        .open-hint {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 22px;
+            border-radius: 9999px;
+            border: 1.5px solid rgba(212, 175, 55, 0.78);
+            background: rgba(7, 20, 41, 0.72);
+            color: var(--gold-light);
+            font-family: 'Montserrat', sans-serif;
+            font-size: clamp(0.68rem, 2.8vw, 0.78rem);
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+            cursor: pointer;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            animation: softPulse 2.4s ease-in-out infinite;
+        }
+
+        @keyframes softPulse {
+            0%, 100% {
+                transform: translateY(0);
+                box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.32), 0 6px 20px rgba(0, 0, 0, 0.35);
+            }
+            50% {
+                transform: translateY(-2px);
+                box-shadow: 0 0 0 8px rgba(212, 175, 55, 0), 0 8px 24px rgba(212, 175, 55, 0.25);
+            }
+        }
+
+        /* Estados cuando el sobre se está abriendo */
+        .stage.is-opening .envelope-flap,
+        .stage.is-open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        .stage.is-opening .wax-seal,
+        .stage.is-open .wax-seal {
+            opacity: 0;
+            transform: translate(-50%, -95%) scale(0.7);
+        }
+
+        .stage.is-opening .envelope-letter-preview,
+        .stage.is-open .envelope-letter-preview {
+            transform: translateY(-58%);
+        }
+
+        .stage.is-opening .open-hint,
+        .stage.is-open .open-hint {
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            animation: none;
+        }
+
+        .stage.is-open .envelope-wrapper {
+            opacity: 0;
+            transform: translateY(60px) scale(0.88);
+            pointer-events: none;
+        }
+
+        /* --- CARTA ABIERTA (OVERLAY ELEGANTE Y LEGIBLE) --- */
+        .letter-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.45s ease;
+        }
+
+        .stage.is-open ~ .letter-overlay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .letter-card {
+            position: relative;
+            width: min(94vw, 520px);
+            max-height: 86dvh;
+            overflow-y: auto;
+            background: linear-gradient(160deg, #ffffff 0%, var(--ivory) 55%, var(--ivory-warm) 100%);
+            border: 2px solid var(--gold);
+            border-radius: 16px;
+            padding: 24px 20px;
+            color: var(--text-navy);
+            box-shadow:
+                0 28px 65px -12px rgba(0, 0, 0, 0.75),
+                0 0 36px rgba(212, 175, 55, 0.2);
+            transform: translateY(48px) scale(0.92);
+            opacity: 0;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .stage.is-open ~ .letter-overlay .letter-card {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        /* Doble marco dorado interior fino */
+        .letter-inner {
+            position: relative;
+            border: 1px solid rgba(184, 145, 40, 0.55);
+            border-radius: 10px;
+            padding: 22px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 14px;
+        }
+
+        .letter-inner::before {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            border-radius: 7px;
+            pointer-events: none;
+        }
+
+        /* Esquineros dorados en la carta */
+        .l-corner {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-color: var(--gold-dark);
+            border-style: solid;
+            opacity: 0.85;
+            pointer-events: none;
+        }
+        .l-tl { top: 8px; left: 8px; border-width: 1.5px 0 0 1.5px; }
+        .l-tr { top: 8px; right: 8px; border-width: 1.5px 1.5px 0 0; }
+        .l-bl { bottom: 8px; left: 8px; border-width: 0 0 1.5px 1.5px; }
+        .l-br { bottom: 8px; right: 8px; border-width: 0 1.5px 1.5px 0; }
+
+        .letter-logo-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 14px;
+            background: #ffffff;
+            border: 1px solid rgba(212, 175, 55, 0.55);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(11, 29, 58, 0.08);
+        }
+
+        .letter-logo-wrap img {
+            max-width: 108px;
+            max-height: 70px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        .letter-title {
+            margin: 0;
+            font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+            font-weight: 700;
+            font-size: clamp(1rem, 4.2vw, 1.32rem);
+            line-height: 1.35;
+            color: var(--gold-dark);
+            letter-spacing: 0.03em;
+        }
+
+        .gold-divider {
+            width: 96px;
+            height: 1.5px;
+            background: linear-gradient(to right, transparent, var(--gold), transparent);
+        }
+
+        .letter-body {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: clamp(0.84rem, 3.3vw, 0.94rem);
+            line-height: 1.65;
+            color: var(--text-navy);
+            max-width: 100%;
+        }
+
+        .letter-body p {
+            margin: 0;
+        }
+
+        .letter-highlight {
+            font-weight: 600;
+            color: #0b1d3a;
+        }
+
+        .letter-closing {
+            margin-top: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .letter-estima {
+            margin: 0;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-style: italic;
+            font-size: clamp(0.92rem, 3.6vw, 1.05rem);
+            color: rgba(11, 29, 58, 0.88);
+        }
+
+        .letter-signature {
+            margin: 0;
+            font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+            font-weight: 700;
+            font-size: clamp(0.75rem, 3vw, 0.88rem);
+            letter-spacing: 0.07em;
+            color: var(--gold-dark);
+            line-height: 1.4;
+        }
+
+        .close-envelope-btn {
+            margin-top: 8px;
+            position: relative;
+            z-index: 2;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 22px;
+            border-radius: 9999px;
+            border: 1.5px solid var(--gold);
+            background: var(--text-navy);
+            color: var(--gold-light);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+
+        .close-envelope-btn:hover {
+            background: #132d57;
+            transform: translateY(-1px);
+        }
+
+        /* --- BOTÓN FLOTANTE DE MÚSICA (PLAY / MUTE) --- */
+        .music-toggle {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 40;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(212, 175, 55, 0.85);
+            background: rgba(11, 29, 58, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: var(--gold-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+            transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .music-toggle:hover {
+            transform: scale(1.06);
+            background: rgba(16, 42, 82, 0.92);
+        }
+
+        .music-toggle:focus-visible {
+            outline: 2px solid var(--gold-light);
+            outline-offset: 3px;
+        }
+
+        .music-toggle svg {
+            width: 20px;
+            height: 20px;
+            display: block;
+        }
+
+        .music-toggle .icon-muted {
+            display: block;
+        }
+
+        .music-toggle .icon-playing {
+            display: none;
+        }
+
+        .music-toggle.is-playing .icon-muted {
+            display: none;
+        }
+
+        .music-toggle.is-playing .icon-playing {
+            display: block;
+        }
+
+        .music-toggle.is-playing {
+            animation: musicPulse 2.2s ease-in-out infinite;
+            border-color: var(--gold-light);
+        }
+
+        @keyframes musicPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.45), 0 6px 20px rgba(0, 0, 0, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 0 9px rgba(212, 175, 55, 0), 0 6px 24px rgba(212, 175, 55, 0.3);
+            }
+        }
+
+        @media (min-width: 640px) {
+            .letter-card {
+                padding: 30px 28px;
+            }
+            .letter-inner {
+                padding: 28px 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Canvas animado de nieve suave y destellos dorados -->
+    <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+    <!-- Botón flotante para activar o silenciar la música navideña -->
+    <button type="button" id="musicToggle" class="music-toggle" aria-label="Activar música navideña" title="Música: Noche de Paz">
+        <!-- Icono silenciado -->
+        <svg class="icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <!-- Icono reproduciendo (nota musical) -->
+        <svg class="icon-playing" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+    </button>
+
+    <!-- Escena principal con el sobre interactivo -->
+    <main id="stage" class="stage">
+        <div id="envelopeWrapper" class="envelope-wrapper" role="button" tabindex="0" aria-label="Sobre navideño cerrado. Toca para abrir.">
+            <div class="envelope-shadow"></div>
+
+            <div class="envelope">
+                <!-- Carta interior asomándose al abrir -->
+                <div class="envelope-letter-preview" aria-hidden="true">
+                    <img
+                        class="preview-logo"
+                        src="https://i.imgur.com/lQly4KD.png"
+                        alt=""
+                        onerror="this.onerror=null; this.src='https://placehold.co/80x80/fdfbf7/0b1d3a?text=CSJ';"
+                    >
+                </div>
+
+                <!-- Bolsillo frontal (triángulos) -->
+                <div class="envelope-pocket" aria-hidden="true">
+                    <div class="pocket-left"></div>
+                    <div class="pocket-right"></div>
+                    <div class="pocket-bottom"></div>
+                </div>
+
+                <!-- Filetes dorados del bolsillo -->
+                <svg class="envelope-trim" viewBox="0 0 420 280" preserveAspectRatio="none" aria-hidden="true">
+                    <line x1="0" y1="280" x2="210" y2="134" stroke="#d4af37" stroke-opacity="0.55" stroke-width="1.4"/>
+                    <line x1="420" y1="280" x2="210" y2="134" stroke="#d4af37" stroke-opacity="0.55" stroke-width="1.4"/>
+                    <line x1="0" y1="0" x2="210" y2="144" stroke="#f5e08a" stroke-opacity="0.18" stroke-width="1"/>
+                    <line x1="420" y1="0" x2="210" y2="144" stroke="#f5e08a" stroke-opacity="0.18" stroke-width="1"/>
+                </svg>
+
+                <!-- Solapa superior triangular giratoria en 3D -->
+                <div class="envelope-flap" aria-hidden="true">
+                    <svg viewBox="0 0 420 164" preserveAspectRatio="none">
+                        <defs>
+                            <linearGradient id="flapGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#143363"/>
+                                <stop offset="100%" stop-color="#0d2344"/>
+                            </linearGradient>
+                            <linearGradient id="goldEdge" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#b89128"/>
+                                <stop offset="50%" stop-color="#f5e08a"/>
+                                <stop offset="100%" stop-color="#b89128"/>
+                            </linearGradient>
+                        </defs>
+                        <polygon points="0,0 420,0 210,160" fill="url(#flapGrad)"/>
+                        <polyline points="2,2 210,158 418,2" fill="none" stroke="url(#goldEdge)" stroke-width="2.2"/>
+                    </svg>
+                </div>
+
+                <!-- Sello/medallón circular marfil con borde dorado y logotipo oficial -->
+                <div class="wax-seal" aria-hidden="true">
+                    <img
+                        src="https://i.imgur.com/lQly4KD.png"
+                        alt="Logo Cooperativa de Ahorro y Crédito San José Limitada"
+                        onerror="this.onerror=null; this.src='https://placehold.co/80x80/fdfbf7/0b1d3a?text=CSJ';"
+                    >
+                </div>
+            </div>
+        </div>
+
+        <button type="button" id="openHint" class="open-hint">
+            <span>✦</span>
+            <span>TOCA EL SOBRE PARA ABRIR</span>
+            <span>✦</span>
+        </button>
+    </main>
+
+    <!-- Carta interior expandida y completamente legible -->
+    <div id="letterOverlay" class="letter-overlay" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+        <article class="letter-card">
+            <div class="letter-inner">
+                <div class="l-corner l-tl"></div>
+                <div class="l-corner l-tr"></div>
+                <div class="l-corner l-bl"></div>
+                <div class="l-corner l-br"></div>
+
+                <div class="letter-logo-wrap">
+                    <img
+                        src="https://i.imgur.com/lQly4KD.png"
+                        alt="Logo Cooperativa de Ahorro y Crédito San José Limitada"
+                        onerror="this.onerror=null; this.src='https://placehold.co/120x80/fdfbf7/0b1d3a?text=Coop.+San+Jos%C3%A9';"
+                    >
+                </div>
+
+                <h1 id="letterTitle" class="letter-title">
+                    ¡FELIZ NAVIDAD Y UN PRÓSPERO AÑO NUEVO!
+                </h1>
+
+                <div class="gold-divider"></div>
+
+                <div class="letter-body">
+                    <p>En esta Navidad, Cooperativa de Ahorro y Crédito San José Limitada expresa su sincero saludo y agradecimiento por los lazos de cooperación y amistad que nos unen.</p>
+                    <p>Que la paz, la unión y la esperanza iluminen sus hogares, y que el nuevo año llegue acompañado de éxitos, nuevos desafíos y grandes oportunidades.</p>
+                    <p class="letter-highlight">¡Que sigamos fortaleciendo juntos el espíritu de cooperación!</p>
+                </div>
+
+                <div class="gold-divider"></div>
+
+                <div class="letter-closing">
+                    <p class="letter-estima">Con estima y consideración,</p>
+                    <p class="letter-signature">COOPERATIVA DE AHORRO Y CRÉDITO SAN JOSÉ LIMITADA</p>
+                </div>
+
+                <button type="button" id="closeEnvelopeBtn" class="close-envelope-btn">
+                    Cerrar sobre
+                </button>
+            </div>
+        </article>
+    </div>
+
+    <script>
+        // --- Control de animación realista de apertura y cierre del sobre ---
+        const stage = document.getElementById('stage');
+        const envelopeWrapper = document.getElementById('envelopeWrapper');
+        const openHint = document.getElementById('openHint');
+        const closeEnvelopeBtn = document.getElementById('closeEnvelopeBtn');
+        const musicToggle = document.getElementById('musicToggle');
+        let isAnimating = false;
+        let isOpen = false;
+        let openTimer = null;
+
+        // --- Sintetizador navideño suave (Web Audio API): "Noche de Paz" ---
+        let audioCtx = null;
+        let masterGain = null;
+        let isMusicPlaying = false;
+        let melodyTimer = null;
+        let noteIndex = 0;
+
+        // Frecuencias en Hz (escala temperada en Do mayor / La menor suave)
+        const N = {
+            G3: 196.00, A3: 220.00, B3: 246.94,
+            C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+            C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+        };
+
+        // Melodía clásica de "Noche de Paz" (Silent Night) en 3/4 [nota, duración en tiempos, bajo opcional]
+        const silentNight = [
+            // Noche de paz, noche de amor
+            [N.G4, 1.5, N.C4], [N.A4, 0.5, null], [N.G4, 1, null],
+            [N.E4, 3, N.C4],
+            [N.G4, 1.5, N.C4], [N.A4, 0.5, null], [N.G4, 1, null],
+            [N.E4, 3, N.C4],
+            // Todo duerme en derredor
+            [N.D5, 2, N.G3], [N.D5, 1, null],
+            [N.B4, 3, N.G3],
+            [N.C5, 2, N.C4], [N.C5, 1, null],
+            [N.G4, 3, N.C4],
+            // Entre sus astros que esparcen su luz
+            [N.A4, 2, N.F4], [N.A4, 1, null],
+            [N.C5, 1.5, N.F4], [N.B4, 0.5, null], [N.A4, 1, null],
+            [N.G4, 1.5, N.C4], [N.A4, 0.5, null], [N.G4, 1, null],
+            [N.E4, 3, N.C4],
+            // Bella anunciando al niñito Jesús
+            [N.A4, 2, N.F4], [N.A4, 1, null],
+            [N.C5, 1.5, N.F4], [N.B4, 0.5, null], [N.A4, 1, null],
+            [N.G4, 1.5, N.C4], [N.A4, 0.5, null], [N.G4, 1, null],
+            [N.E4, 3, N.C4],
+            // Brilla la estrella de paz
+            [N.D5, 2, N.G3], [N.D5, 1, null],
+            [N.F5, 1.5, N.G3], [N.D5, 0.5, null], [N.B4, 1, null],
+            [N.C5, 3, N.C4],
+            [N.E5, 3, N.C4],
+            // Brilla la estrella de paz (final)
+            [N.C5, 1.5, N.G3], [N.G4, 0.5, null], [N.E4, 1, null],
+            [N.G4, 1.5, N.G3], [N.F4, 0.5, null], [N.D4, 1, null],
+            [N.C4, 4, N.C4]
+        ];
+
+        const BEAT_MS = 560;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return null;
+                audioCtx = new AudioContextClass();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.22;
+                masterGain.connect(audioCtx.destination);
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        // Sonido delicado tipo caja de música / celesta
+        function playCelestaNote(freq, durationSec, volume = 0.5) {
+            if (!audioCtx || !masterGain || !freq) return;
+            const now = audioCtx.currentTime;
+
+            // Tono fundamental (sine)
+            const oscMain = audioCtx.createOscillator();
+            oscMain.type = 'sine';
+            oscMain.frequency.setValueAtTime(freq, now);
+
+            // Armónico cristalino suave (triangle una octava arriba)
+            const oscHarm = audioCtx.createOscillator();
+            oscHarm.type = 'triangle';
+            oscHarm.frequency.setValueAtTime(freq * 2, now);
+
+            const noteGain = audioCtx.createGain();
+            noteGain.gain.setValueAtTime(0.0001, now);
+            noteGain.gain.linearRampToValueAtTime(volume, now + 0.025);
+            noteGain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec + 0.9);
+
+            const harmGain = audioCtx.createGain();
+            harmGain.gain.setValueAtTime(0.0001, now);
+            harmGain.gain.linearRampToValueAtTime(volume * 0.14, now + 0.02);
+            harmGain.gain.exponentialRampToValueAtTime(0.0005, now + durationSec * 0.75 + 0.35);
+
+            oscMain.connect(noteGain);
+            oscHarm.connect(harmGain);
+            noteGain.connect(masterGain);
+            harmGain.connect(masterGain);
+
+            oscMain.start(now);
+            oscHarm.start(now);
+            oscMain.stop(now + durationSec + 1.0);
+            oscHarm.stop(now + durationSec + 1.0);
+        }
+
+        function scheduleNextNote() {
+            if (!isMusicPlaying) return;
+            const [melodyFreq, beats, bassFreq] = silentNight[noteIndex];
+            const durationMs = beats * BEAT_MS;
+            const durationSec = durationMs / 1000;
+
+            playCelestaNote(melodyFreq, durationSec, 0.55);
+            if (bassFreq) {
+                playCelestaNote(bassFreq, durationSec * 1.6, 0.2);
+            }
+
+            noteIndex = (noteIndex + 1) % silentNight.length;
+            melodyTimer = setTimeout(scheduleNextNote, durationMs);
+        }
+
+        function updateMusicButton() {
+            if (isMusicPlaying) {
+                musicToggle.classList.add('is-playing');
+                musicToggle.setAttribute('aria-label', 'Silenciar música navideña');
+            } else {
+                musicToggle.classList.remove('is-playing');
+                musicToggle.setAttribute('aria-label', 'Activar música navideña');
+            }
+        }
+
+        function startMusic() {
+            const ctxAudio = ensureAudioContext();
+            if (!ctxAudio || isMusicPlaying) return;
+            isMusicPlaying = true;
+            updateMusicButton();
+            scheduleNextNote();
+        }
+
+        function stopMusic() {
+            isMusicPlaying = false;
+            if (melodyTimer) {
+                clearTimeout(melodyTimer);
+                melodyTimer = null;
+            }
+            updateMusicButton();
+        }
+
+        // Bandera para saber si el usuario silenció manualmente la música
+        let userMuted = false;
+
+        // Intenta iniciar la música automáticamente al cargar o tras la primera interacción
+        function tryAutoplay() {
+            if (userMuted || isMusicPlaying) return;
+            const ctxAudio = ensureAudioContext();
+            if (!ctxAudio) return;
+
+            if (ctxAudio.state === 'running') {
+                startMusic();
+            } else {
+                ctxAudio.resume().then(() => {
+                    if (!userMuted && !isMusicPlaying && ctxAudio.state === 'running') {
+                        startMusic();
+                    }
+                }).catch(() => {});
+            }
+        }
+
+        // Desbloquea el audio en el primer toque o clic en cualquier parte de la página
+        function handleFirstInteraction(e) {
+            if (userMuted || isMusicPlaying) {
+                removeFirstInteractionListeners();
+                return;
+            }
+            // Si el clic fue directamente en el botón de música, su propio listener lo gestionará
+            if (musicToggle.contains(e.target)) {
+                removeFirstInteractionListeners();
+                return;
+            }
+            tryAutoplay();
+            if (isMusicPlaying) {
+                removeFirstInteractionListeners();
+            }
+        }
+
+        function removeFirstInteractionListeners() {
+            document.removeEventListener('pointerdown', handleFirstInteraction, true);
+            document.removeEventListener('touchstart', handleFirstInteraction, true);
+            document.removeEventListener('click', handleFirstInteraction, true);
+        }
+
+        document.addEventListener('pointerdown', handleFirstInteraction, true);
+        document.addEventListener('touchstart', handleFirstInteraction, true);
+        document.addEventListener('click', handleFirstInteraction, true);
+
+        musicToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isMusicPlaying) {
+                userMuted = true;
+                stopMusic();
+            } else {
+                userMuted = false;
+                startMusic();
+            }
+        });
+
+        function openEnvelope() {
+            if (isAnimating || isOpen) return;
+            isAnimating = true;
+            if (!userMuted) startMusic();
+            stage.classList.add('is-opening');
+            triggerGoldenBurst();
+
+            // Luego de que la solapa gira en 3D y la carta asoma, se expande suavemente
+            openTimer = setTimeout(() => {
+                stage.classList.add('is-open');
+                isOpen = true;
+                isAnimating = false;
+            }, 900);
+        }
+
+        function closeEnvelope() {
+            if (isAnimating || !isOpen) return;
+            isAnimating = true;
+            if (openTimer) clearTimeout(openTimer);
+
+            stage.classList.remove('is-open');
+            setTimeout(() => {
+                stage.classList.remove('is-opening');
+                isOpen = false;
+                isAnimating = false;
+            }, 420);
+        }
+
+        envelopeWrapper.addEventListener('click', openEnvelope);
+        openHint.addEventListener('click', openEnvelope);
+        envelopeWrapper.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openEnvelope();
+            }
+        });
+        closeEnvelopeBtn.addEventListener('click', closeEnvelope);
+
+        // --- Canvas de nieve suave y destellos dorados ---
+        const canvas = document.getElementById('snowCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = 0;
+        let height = 0;
+        const snowflakes = [];
+        const sparkles = [];
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Snowflake {
+            constructor() {
+                this.reset(true);
+            }
+            reset(initial = false) {
+                this.x = Math.random() * width;
+                this.y = initial ? Math.random() * height : -10;
+                this.radius = Math.random() * 2 + 0.6;
+                this.speedY = Math.random() * 0.6 + 0.22;
+                this.speedX = Math.random() * 0.35 - 0.175;
+                this.opacity = Math.random() * 0.5 + 0.18;
+                this.wobble = Math.random() * Math.PI * 2;
+                this.wobbleSpeed = Math.random() * 0.015 + 0.005;
+            }
+            update() {
+                this.wobble += this.wobbleSpeed;
+                this.x += this.speedX + Math.sin(this.wobble) * 0.22;
+                this.y += this.speedY;
+                if (this.y > height + 10 || this.x < -10 || this.x > width + 10) {
+                    this.reset();
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(253, 251, 247, ${this.opacity})`;
+                ctx.fill();
+            }
+        }
+
+        class Sparkle {
+            constructor(x, y, burst = false) {
+                this.x = x !== undefined ? x : Math.random() * width;
+                this.y = y !== undefined ? y : Math.random() * height;
+                this.size = Math.random() * 2.2 + 1;
+                this.alpha = burst ? 1 : 0;
+                this.alphaChange = burst ? -(Math.random() * 0.02 + 0.01) : (Math.random() * 0.014 + 0.005);
+                this.growing = !burst;
+                this.vx = burst ? (Math.random() - 0.5) * 3.4 : (Math.random() - 0.5) * 0.1;
+                this.vy = burst ? (Math.random() - 0.5) * 3.4 - 0.8 : (Math.random() - 0.5) * 0.1;
+                this.isBurst = burst;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.isBurst) {
+                    this.alpha += this.alphaChange;
+                } else if (this.growing) {
+                    this.alpha += this.alphaChange;
+                    if (this.alpha >= 0.82) this.growing = false;
+                } else {
+                    this.alpha -= this.alphaChange;
+                    if (this.alpha <= 0) {
+                        this.x = Math.random() * width;
+                        this.y = Math.random() * height;
+                        this.growing = true;
+                    }
+                }
+            }
+            draw() {
+                if (this.alpha <= 0) return;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.fillStyle = '#f5e08a';
+                ctx.beginPath();
+                for (let i = 0; i < 4; i++) {
+                    const angle = (i * Math.PI) / 2;
+                    ctx.lineTo(Math.cos(angle) * this.size * 2, Math.sin(angle) * this.size * 2);
+                    const mid = angle + Math.PI / 4;
+                    ctx.lineTo(Math.cos(mid) * this.size * 0.45, Math.sin(mid) * this.size * 0.45);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        for (let i = 0; i < 70; i++) snowflakes.push(new Snowflake());
+        for (let i = 0; i < 24; i++) sparkles.push(new Sparkle());
+
+        function triggerGoldenBurst() {
+            const cx = width / 2;
+            const cy = height / 2;
+            for (let i = 0; i < 28; i++) {
+                sparkles.push(new Sparkle(cx, cy, true));
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            for (const f of snowflakes) {
+                f.update();
+                f.draw();
+            }
+            for (let i = sparkles.length - 1; i >= 0; i--) {
+                const s = sparkles[i];
+                s.update();
+                s.draw();
+                if (s.isBurst && s.alpha <= 0) sparkles.splice(i, 1);
+            }
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = function () {
+            animate();
+            tryAutoplay();
+        };
+    </script>
+</body>
+</html>
